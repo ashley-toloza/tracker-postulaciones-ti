@@ -158,4 +158,3 @@ pytest -v
 - `GET /study/questions` — Listar preguntas técnicas (con filtro por etiqueta o búsqueda).
 - `PATCH /study/questions/{question_id}` — Editar enunciado, respuesta o etiquetas.
 - `DELETE /study/questions/{question_id}` — Eliminar una pregunta técnica.
-
