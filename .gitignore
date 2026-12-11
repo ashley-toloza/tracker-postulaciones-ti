@@ -1,0 +1,26 @@
+# Entornos virtuales y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Variables de entorno y bases de datos locales
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend (React / Vite)
+frontend/node_modules/
+frontend/dist/
+
+# Editores / Sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

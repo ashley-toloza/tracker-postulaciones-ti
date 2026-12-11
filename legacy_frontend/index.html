@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker Postulaciones TI & Banco de Estudio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <!-- Encabezado y configuración de API -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-sky-400">Tracker de Postulaciones TI</h1>
+        <p class="text-sm text-slate-400">Gestión de procesos, embudo y banco de preguntas técnicas</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs text-slate-400" for="apiUrl">API URL:</label>
+        <input
+          id="apiUrl"
+          type="text"
+          class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-100 w-56"
+        />
+        <button
+          id="logoutBtn"
+          onclick="logout()"
+          class="hidden bg-rose-600 hover:bg-rose-500 text-white text-sm px-3 py-1.5 rounded font-medium"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    </header>
+
+    <!-- Mensajes de estado -->
+    <div id="alertBox" class="hidden rounded-lg px-4 py-3 text-sm border"></div>
+
+    <!-- Sección de Autenticación -->
+    <section id="authSection" class="space-y-6">
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-white">Iniciar sesión</h2>
+          <form id="loginForm" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
+              <input id="loginEmail" type="email" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+              <input id="loginPassword" type="password" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded text-sm">
+              Entrar
+            </button>
+          </form>
+          <div class="pt-1">
+            <button
+              type="button"
+              onclick="toggleResetPanel()"
+              class="text-xs text-sky-400 hover:text-sky-300 underline"
+            >
+              ¿Olvidaste tu contraseña? Restablecer
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-white">Crear cuenta</h2>
+          <form id="registerForm" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nombre completo</label>
+              <input id="regName" type="text" required minlength="2" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
+              <input id="regEmail" type="email" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Contraseña (mín. 8 caracteres)</label>
+              <input id="regPassword" type="password" required minlength="8" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 rounded text-sm">
+              Registrarse
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Panel de restablecimiento de contraseña -->
+      <div id="resetPanel" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Restablecer contraseña</h2>
+            <p class="text-xs text-slate-400">1) Solicita un token con tu correo y 2) ingrésalo junto a tu nueva contraseña.</p>
+          </div>
+          <button type="button" onclick="toggleResetPanel()" class="text-xs text-slate-400 hover:text-white">Ocultar</button>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <form id="forgotForm" class="space-y-3 bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <h3 class="text-sm font-medium text-sky-400">Paso 1: Solicitar token</h3>
+            <input id="forgotEmail" type="email" placeholder="tu-correo@ejemplo.com" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-2 rounded text-sm">
+              Generar token de recuperación
+            </button>
+            <div id="devTokenBox" class="hidden space-y-1 pt-1">
+              <p class="text-[11px] text-amber-300">Token generado (modo desarrollo local):</p>
+              <textarea id="devTokenOutput" rows="3" readonly class="w-full bg-slate-900 border border-amber-700/60 rounded p-2 text-xs text-amber-200 font-mono"></textarea>
+            </div>
+          </form>
+
+          <form id="resetForm" class="space-y-3 bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <h3 class="text-sm font-medium text-emerald-400">Paso 2: Nueva contraseña</h3>
+            <input id="resetTokenInput" type="text" placeholder="Pega aquí el token de recuperación" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono" />
+            <input id="resetNewPassword" type="password" placeholder="Nueva contraseña (mín. 8 caracteres)" required minlength="8" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 rounded text-sm">
+              Guardar nueva contraseña
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel principal (visible con sesión activa) -->
+    <main id="dashboardSection" class="hidden space-y-8">
+      <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-5 py-3">
+        <span class="text-sm text-slate-300">Sesión activa: <strong id="currentUserLabel" class="text-sky-400"></strong></span>
+        <button onclick="refreshAll()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded">
+          Actualizar datos
+        </button>
+      </div>
+
+      <!-- Métricas del embudo -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase">Total Postulaciones</p>
+          <p id="statTotal" class="text-3xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase">Procesos Activos</p>
+          <p id="statActive" class="text-3xl font-bold text-emerald-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs text-slate-400 uppercase">Tasa de Avance</p>
+          <p id="statRate" class="text-3xl font-bold text-sky-400 mt-1">0%</p>
+        </div>
+      </section>
+
+      <!-- Postulaciones -->
+      <section class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold">Nueva postulación</h2>
+          <form id="jobForm" class="space-y-3">
+            <input id="jobCompany" type="text" placeholder="Empresa" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <input id="jobRole" type="text" placeholder="Cargo (ej. Backend Python Junior)" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <select id="jobStatus" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm">
+              <option value="postulado">Postulado</option>
+              <option value="entrevista_rrhh">Entrevista RRHH</option>
+              <option value="prueba_tecnica">Prueba Técnica</option>
+              <option value="oferta">Oferta</option>
+              <option value="cerrado">Cerrado</option>
+            </select>
+            <input id="jobUrl" type="url" placeholder="URL de la oferta (opcional)" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <textarea id="jobNotes" rows="2" placeholder="Notas o requisitos clave..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm"></textarea>
+            <button type="submit" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded text-sm">
+              Guardar postulación
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold">Mis postulaciones</h2>
+            <select id="statusFilter" onchange="loadJobs()" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs">
+              <option value="">Todas las etapas</option>
+              <option value="postulado">Postulado</option>
+              <option value="entrevista_rrhh">Entrevista RRHH</option>
+              <option value="prueba_tecnica">Prueba Técnica</option>
+              <option value="oferta">Oferta</option>
+              <option value="cerrado">Cerrado</option>
+            </select>
+          </div>
+          <div id="jobsList" class="space-y-3 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- Banco de estudio técnico -->
+      <section class="grid lg:grid-cols-3 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold">Nueva pregunta técnica</h2>
+          <form id="questionForm" class="space-y-3">
+            <textarea id="qPrompt" rows="3" placeholder="Pregunta o concepto a repasar..." required minlength="5" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm"></textarea>
+            <textarea id="qNotes" rows="2" placeholder="Puntos clave de respuesta..." class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm"></textarea>
+            <input id="qTags" type="text" placeholder="Etiquetas separadas por coma (python, sql, fastapi)" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm" />
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-2 rounded text-sm">
+              Agregar al banco
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold">Banco de preguntas</h2>
+            <div class="flex gap-2">
+              <input id="tagFilter" type="text" placeholder="Filtrar por tag (ej. sql)" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs" />
+              <button onclick="loadQuestions()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded text-xs">Filtrar</button>
+            </div>
+          </div>
+          <div id="questionsList" class="space-y-3 text-sm"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "tracker_ti_jwt";
+
+    function getBaseUrl() {
+      return document.getElementById("apiUrl").value.trim().replace(/\/+$/, "");
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function setToken(token) {
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+      }
+      updateAuthUI();
+    }
+
+    function showAlert(message, isError = false) {
+      const box = document.getElementById("alertBox");
+      box.textContent = message;
+      box.className = isError
+        ? "rounded-lg px-4 py-3 text-sm border bg-rose-950/70 border-rose-700 text-rose-200"
+        : "rounded-lg px-4 py-3 text-sm border bg-emerald-950/70 border-emerald-700 text-emerald-200";
+      box.classList.remove("hidden");
+    }
+
+    function toggleResetPanel() {
+      document.getElementById("resetPanel").classList.toggle("hidden");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const token = getToken();
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+      if (options.body && !(options.body instanceof URLSearchParams) && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+
+      const res = await fetch(`${getBaseUrl()}${path}`, { ...options, headers });
+      if (res.status === 401 && !path.startsWith("/auth/login")) {
+        setToken(null);
+        showAlert("Tu sesión expiró o no es válida. Inicia sesión nuevamente.", true);
+        throw new Error("Unauthorized");
+      }
+      if (!res.ok) {
+        let detail = `Error HTTP ${res.status}`;
+        try {
+          const errData = await res.json();
+          detail = errData.detail || detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    function updateAuthUI() {
+      const loggedIn = Boolean(getToken());
+      document.getElementById("authSection").classList.toggle("hidden", loggedIn);
+      document.getElementById("dashboardSection").classList.toggle("hidden", !loggedIn);
+      document.getElementById("logoutBtn").classList.toggle("hidden", !loggedIn);
+    }
+
+    function logout() {
+      setToken(null);
+      showAlert("Sesión cerrada.");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const form = new URLSearchParams();
+        form.append("username", document.getElementById("loginEmail").value.trim());
+        form.append("password", document.getElementById("loginPassword").value);
+
+        const data = await apiFetch("/auth/login", {
+          method: "POST",
+          body: form,
+        });
+        setToken(data.access_token);
+        showAlert("Inicio de sesión exitoso.");
+        await refreshAll();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("regName").value.trim(),
+            email: document.getElementById("regEmail").value.trim(),
+            password: document.getElementById("regPassword").value,
+          }),
+        });
+        showAlert("Cuenta creada. Ahora puedes iniciar sesión.");
+        e.target.reset();
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const email = document.getElementById("forgotEmail").value.trim();
+        const data = await apiFetch("/auth/forgot-password", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        showAlert(data.message);
+        if (data.dev_reset_token) {
+          document.getElementById("devTokenBox").classList.remove("hidden");
+          document.getElementById("devTokenOutput").value = data.dev_reset_token;
+          document.getElementById("resetTokenInput").value = data.dev_reset_token;
+        }
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    document.getElementById("resetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await apiFetch("/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({
+            token: document.getElementById("resetTokenInput").value.trim(),
+            new_password: document.getElementById("resetNewPassword").value,
+          }),
+        });
+        e.target.reset();
+        document.getElementById("devTokenBox").classList.add("hidden");
+        document.getElementById("resetPanel").classList.add("hidden");
+        showAlert(data.message);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    async function loadMe() {
+      const me = await apiFetch("/auth/me");
+      document.getElementById("currentUserLabel").textContent = `${me.full_name} (${me.email})`;
+    }
+
+    async function loadStats() {
+      const stats = await apiFetch("/jobs/stats");
+      document.getElementById("statTotal").textContent = stats.total_applications;
+      document.getElementById("statActive").textContent = stats.active_applications;
+      document.getElementById("statRate").textContent = `${stats.response_rate_percent}%`;
+    }
+
+    async function loadJobs() {
+      const status = document.getElementById("statusFilter").value;
+      const query = status ? `?status=${encodeURIComponent(status)}` : "";
+      const jobs = await apiFetch(`/jobs${query}`);
+      const container = document.getElementById("jobsList");
+
+      if (!jobs.length) {
+        container.innerHTML = `<p class="text-slate-400">No hay postulaciones registradas en este filtro.</p>`;
+        return;
+      }
+
+      container.innerHTML = jobs.map((job) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-white">${job.company}</span>
+              <span class="text-slate-400">— ${job.role}</span>
+            </div>
+            <p class="text-xs text-slate-400">${job.notes || "Sin notas adicionales"}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select onchange="updateJobStatus(${job.id}, this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs">
+              ${["postulado", "entrevista_rrhh", "prueba_tecnica", "oferta", "cerrado"].map((st) =>
+                `<option value="${st}" ${job.status === st ? "selected" : ""}>${st}</option>`
+              ).join("")}
+            </select>
+            <button onclick="deleteJob(${job.id})" class="text-xs bg-rose-900/60 hover:bg-rose-800 text-rose-200 px-2.5 py-1 rounded">
+              Eliminar
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("jobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const urlVal = document.getElementById("jobUrl").value.trim();
+        await apiFetch("/jobs", {
+          method: "POST",
+          body: JSON.stringify({
+            company: document.getElementById("jobCompany").value.trim(),
+            role: document.getElementById("jobRole").value.trim(),
+            status: document.getElementById("jobStatus").value,
+            job_url: urlVal || null,
+            notes: document.getElementById("jobNotes").value.trim() || null,
+          }),
+        });
+        e.target.reset();
+        showAlert("Postulación guardada.");
+        await Promise.all([loadJobs(), loadStats()]);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    async function updateJobStatus(jobId, newStatus) {
+      try {
+        await apiFetch(`/jobs/${jobId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: newStatus }),
+        });
+        showAlert("Estado actualizado.");
+        await Promise.all([loadJobs(), loadStats()]);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function deleteJob(jobId) {
+      try {
+        await apiFetch(`/jobs/${jobId}`, { method: "DELETE" });
+        showAlert("Postulación eliminada.");
+        await Promise.all([loadJobs(), loadStats()]);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function loadQuestions() {
+      const tag = document.getElementById("tagFilter").value.trim();
+      const query = tag ? `?tag=${encodeURIComponent(tag)}` : "";
+      const questions = await apiFetch(`/study/questions${query}`);
+      const container = document.getElementById("questionsList");
+
+      if (!questions.length) {
+        container.innerHTML = `<p class="text-slate-400">No hay preguntas registradas para este criterio.</p>`;
+        return;
+      }
+
+      container.innerHTML = questions.map((q) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <p class="font-medium text-white">${q.prompt}</p>
+            <button onclick="deleteQuestion(${q.id})" class="text-xs bg-rose-900/60 hover:bg-rose-800 text-rose-200 px-2.5 py-1 rounded shrink-0">
+              Borrar
+            </button>
+          </div>
+          ${q.answer_notes ? `<p class="text-xs text-slate-400">${q.answer_notes}</p>` : ""}
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${(q.tags || []).map((t) => `<span class="text-xs bg-sky-950 text-sky-300 border border-sky-800 px-2 py-0.5 rounded-full">#${t.name}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("questionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const rawTags = document.getElementById("qTags").value
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+
+        await apiFetch("/study/questions", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: document.getElementById("qPrompt").value.trim(),
+            answer_notes: document.getElementById("qNotes").value.trim() || null,
+            tags: rawTags,
+          }),
+        });
+        e.target.reset();
+        showAlert("Pregunta agregada al banco.");
+        await Promise.all([loadQuestions(), loadStats()]);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+
+    async function deleteQuestion(questionId) {
+      try {
+        await apiFetch(`/study/questions/${questionId}`, { method: "DELETE" });
+        showAlert("Pregunta eliminada.");
+        await Promise.all([loadQuestions(), loadStats()]);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadMe(), loadStats(), loadJobs(), loadQuestions()]);
+    }
+
+    const apiInput = document.getElementById("apiUrl");
+    apiInput.value = window.location.origin.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
+    updateAuthUI();
+    if (getToken()) {
+      refreshAll().catch(() => {});
+    }
+  </script>
+</body>
+</html>
