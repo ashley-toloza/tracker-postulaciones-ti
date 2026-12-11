@@ -2,7 +2,7 @@
 
 Aplicación web full-stack y API REST desarrollada con **FastAPI**, **SQLAlchemy 2.0** y **React + Tailwind CSS** para gestionar procesos de selección en tecnología, visualizar métricas de conversión por etapa y organizar un banco de preguntas técnicas etiquetadas.
 
-- **Demo en producción:** [Ver aplicación en Render](https://tracker-postulaciones-ti.onrender.com/) *(plan gratuito de Render: puede tardar ~30s en despertar)*
+- **Demo en producción:** [Ver aplicación en Render](https://tracker-postulaciones-ti.onrender.com/login) *(plan gratuito de Render: puede tardar ~30s en despertar)*
 - **Documentación interactiva:** [Ver Swagger UI (/docs)](https://tracker-postulaciones-ti.onrender.com/docs)
 
 ---
