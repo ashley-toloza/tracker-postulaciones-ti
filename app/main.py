@@ -1,16 +1,21 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.database import Base, engine
 from app import models  # noqa: F401 - Garantiza que los modelos se registren en Base.metadata
+from app.database import Base, engine
 from app.routers import auth, jobs, study
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_INDEX = BASE_DIR / "frontend" / "index.html"
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
+FRONTEND_ASSETS = FRONTEND_DIST / "assets"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+
+API_PREFIXES = ("auth", "jobs", "study", "health", "docs", "redoc", "openapi.json")
 
 
 @asynccontextmanager
@@ -39,13 +44,33 @@ app.include_router(auth.router)
 app.include_router(jobs.router)
 app.include_router(study.router)
 
+if FRONTEND_ASSETS.exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS), name="assets")
+
 
 @app.get("/", include_in_schema=False)
 def serve_frontend():
-    """Sirve la interfaz web ligera ubicada en frontend/index.html."""
+    """Sirve la aplicación React compilada en frontend/dist/index.html."""
     if FRONTEND_INDEX.exists():
         return FileResponse(FRONTEND_INDEX)
-    return {"message": "API activa. Crea frontend/index.html para ver la interfaz."}
+    return {
+        "message": "API activa. Ejecuta 'npm run build' en frontend/ para generar frontend/dist."
+    }
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa_fallback(full_path: str):
+    """Permite que rutas de React Router carguen index.html al recargar."""
+    normalized = full_path.lstrip("/")
+    if normalized == API_PREFIXES or normalized.startswith(
+        tuple(f"{prefix}/" for prefix in API_PREFIXES)
+    ):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    if FRONTEND_INDEX.exists():
+        return FileResponse(FRONTEND_INDEX)
+
+    raise HTTPException(status_code=404, detail="Not Found")
 
 
 @app.get("/health", tags=["Salud"])
