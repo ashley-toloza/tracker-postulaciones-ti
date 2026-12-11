@@ -165,7 +165,7 @@ export default function Login() {
               </p>
             </div>
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-2 pb-4">
               <div className="flex items-center gap-3 text-sm text-slate-300">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Seguimiento claro de postulaciones y etapas</span>
