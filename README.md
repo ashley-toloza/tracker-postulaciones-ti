@@ -14,12 +14,14 @@ Aplicación web full-stack y API REST desarrollada con **FastAPI**, **SQLAlchemy
 - **Gestión de postulaciones laborales:** CRUD completo por usuario con seguimiento de empresa, cargo, enlace a la oferta, notas, edición mediante modal, búsqueda textual y etapas del proceso (`postulado`, `entrevista_rrhh`, `prueba_tecnica`, `oferta`, `cerrado`).
 - **Métricas de embudo (Funnel Stats):** Cálculo automático de totales, conteo por etapa interactivo para filtrar y tasas de avance/conversión.
 - **Banco de estudio técnico:** Registro y edición de preguntas técnicas con notas de respuesta, vinculación opcional a una postulación, relación muchos-a-muchos (N:M) con etiquetas (`tags`) para filtrar por tema y **modo repaso** para ocultar/revelar respuestas.
-- **Frontend moderno en React:** Interfaz SPA construida con React, React Router, Axios, Lucide React y Tailwind CSS, enfocada en usabilidad, estados de carga y navegación fluida.
-- **Integración continua (CI) y despliegue:** Suite de pruebas automatizadas con `pytest` ejecutada en GitHub Actions y despliegue en Render.
+- **Frontend integrado en React:** Interfaz SPA construida con React, React Router, Axios, Lucide React y Tailwind CSS, enfocada en usabilidad, estados de carga y navegación fluida.
+- **Integración continua (CI) y despliegue:** Suite de pruebas automatizadas con `pytest` ejecutada en GitHub Actions y despliegue continuo en Render.
 
 ---
 
-## Stack tecnológico
+## Arquitectura y stack tecnológico
+
+El proyecto unifica backend y frontend bajo un mismo servicio web: **FastAPI** expone los endpoints REST (`/auth`, `/jobs`, `/study`, `/health`) y sirve los archivos estáticos compilados de **React/Vite** (`frontend/dist`), conectándose a **PostgreSQL** en producción y a **SQLite** en desarrollo/pruebas locales.
 
 - **Backend:** Python 3.14, FastAPI, Uvicorn, Pydantic v2, Pydantic Settings
 - **Base de datos y ORM:** SQLAlchemy 2.0, PostgreSQL (`psycopg[binary]`) en producción y SQLite en desarrollo/tests
@@ -52,7 +54,11 @@ tracker-postulaciones-ti/
 │       ├── components/     # Navbar, ProtectedRoute y componentes compartidos
 │       ├── context/        # Contexto de autenticación y sesión (AuthContext)
 │       ├── pages/          # Login, Register, Dashboard, StudyBank y AdminPanel
-│       └── index.css       # Estilos base y configuración de Tailwind CSS
+│       ├── App.jsx/        # Definición de rutas y estructura principal de la SPA
+│       ├── pages/          # Login, Register, Dashboard, StudyBank y AdminPanel
+││      ├── index.css       # Estilos base y configuración de Tailwind CSS
+│       └── main.jsx        # Punto de entrada de React en el DOM
+
 ├── tests/                  # Pruebas automatizadas de integración
 ├── requirements.txt        # Dependencias del proyecto
 └── README.md
@@ -78,7 +84,7 @@ Crea un archivo `.env` en la raíz del proyecto (o configúralas en tu plataform
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/ashley-toloza/tracker-postulaciones-ti.git
+   git clone git@github.com:ashley-toloza/tracker-postulaciones-ti.git
    cd tracker-postulaciones-ti
    ```
 
@@ -118,6 +124,7 @@ Crea un archivo `.env` en la raíz del proyecto (o configúralas en tu plataform
    npm install
    npm run dev
    ```
+   *(Para generar el build estático que sirve FastAPI en producción, ejecuta `npm run build` dentro de `frontend/`).*
 
 ---
 
@@ -158,3 +165,9 @@ pytest -v
 - `GET /study/questions` — Listar preguntas técnicas (con filtro por etiqueta o búsqueda).
 - `PATCH /study/questions/{question_id}` — Editar enunciado, respuesta o etiquetas.
 - `DELETE /study/questions/{question_id}` — Eliminar una pregunta técnica.
+
+---
+
+## Autor
+
+Desarrollado por **Ashley Toloza** como proyecto full-stack de portafolio.
