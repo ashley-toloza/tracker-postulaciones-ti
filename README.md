@@ -54,8 +54,7 @@ tracker-postulaciones-ti/
 │       ├── components/     # Navbar, ProtectedRoute y componentes compartidos
 │       ├── context/        # Contexto de autenticación y sesión (AuthContext)
 │       ├── pages/          # Login, Register, Dashboard, StudyBank y AdminPanel
-│       ├── App.jsx/        # Definición de rutas y estructura principal de la SPA
-│       ├── pages/          # Login, Register, Dashboard, StudyBank y AdminPanel
+│       ├── App.jsx         # Definición de rutas y estructura principal de la SPA
 ││      ├── index.css       # Estilos base y configuración de Tailwind CSS
 │       └── main.jsx        # Punto de entrada de React en el DOM
 
